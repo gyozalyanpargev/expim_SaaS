@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f2">
+  <title>expim_SaaS — управленческая аналитика</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('expim-theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
+      } catch {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17231e;
+      --muted: #727d77;
+      --line: #e4e8e3;
+      --row-line: #f0f2ef;
+      --paper: #fff;
+      --canvas: #f2f4f0;
+      --topbar-bg: #193d31;
+      --surface-soft: #f8faf7;
+      --surface-subtle: #fbfcfa;
+      --input-bg: #fff;
+      --input-border: #d9dfd8;
+      --green: #1d5b46;
+      --green-dark: #174a39;
+      --primary-fg: #fff;
+      --green-soft: #e9f2ed;
+      --lime: #c9ef74;
+      --red: #b94a48;
+      --bar-track: #edf0ec;
+      --bar-fill: #6ea388;
+      --badge-bg: #edf4ef;
+      --badge-fg: #416251;
+      --badge-wb-bg: #f6eef5;
+      --badge-wb-fg: #7f5a78;
+      --toggle-fg: #527b65;
+      --detail-bg: #f2f5f1;
+      --detail-fg: #526158;
+      --detail-title: #263b30;
+      --detail-chip-bg: #fff;
+      --detail-chip-border: #e1e9e1;
+      --label-fg: #5b6860;
+      --tag-fg: #647069;
+      --th-fg: #7c8680;
+      --th-border: #e7ebe6;
+      --footer-fg: #8c9690;
+      --toast-bg: #193d31;
+      --backdrop: rgba(15, 35, 25, .44);
+      --shadow: 0 8px 24px rgba(27, 44, 35, .04);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --ink: #e7f0eb;
+      --muted: #93a79c;
+      --line: #24362e;
+      --row-line: #1f3129;
+      --paper: #15211c;
+      --canvas: #0e1613;
+      --topbar-bg: #10251d;
+      --surface-soft: #1a2923;
+      --surface-subtle: #121d18;
+      --input-bg: #101b16;
+      --input-border: #2a4036;
+      --green: #79d2a6;
+      --green-dark: #63c293;
+      --primary-fg: #0d2118;
+      --green-soft: #1d352b;
+      --lime: #c9ef74;
+      --red: #f08481;
+      --bar-track: #22352d;
+      --bar-fill: #64b98f;
+      --badge-bg: #1f362c;
+      --badge-fg: #9fdcb9;
+      --badge-wb-bg: #352536;
+      --badge-wb-fg: #e2b5e0;
+      --toggle-fg: #88d0ac;
+      --detail-bg: #111c17;
+      --detail-fg: #aec0b6;
+      --detail-title: #e1ece6;
+      --detail-chip-bg: #1a2a23;
+      --detail-chip-border: #283f35;
+      --label-fg: #a6b9af;
+      --tag-fg: #9fb3a8;
+      --th-fg: #8fa399;
+      --th-border: #24362e;
+      --footer-fg: #758a7f;
+      --toast-bg: #214a39;
+      --backdrop: rgba(4, 10, 8, .68);
+      --shadow: 0 10px 28px rgba(0, 0, 0, .34);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); font-size: 13px; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .dashboard {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 100vh;
+      padding: 12px 18px 8px;
+    }
+
+    /* Compact single-row topbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--topbar-bg);
+      color: #eaf0ec;
+      box-shadow: var(--shadow);
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      color: #193d31;
+      background: var(--lime);
+      font-size: 16px;
+      font-weight: 850;
+    }
+    .brand-name { font-size: 14px; font-weight: 780; letter-spacing: .12em; line-height: 1.1; }
+    .brand-caption { color: #9ab0a5; font-size: 9px; letter-spacing: .09em; text-transform: uppercase; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 6px;
+      padding: 3px 8px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 999px;
+      color: #c7d9ce;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); }
+
+    .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .date-field { display: inline-flex; align-items: center; gap: 5px; color: #b9cec2; font-size: 10px; font-weight: 650; white-space: nowrap; }
+    input, select {
+      min-width: 0;
+      border: 1px solid var(--input-border);
+      border-radius: 8px;
+      outline: none;
+      color: var(--ink);
+      background: var(--input-bg);
+    }
+    input:focus, select:focus { border-color: #69a58a; box-shadow: 0 0 0 3px rgba(29, 91, 70, .16); }
+    .date-field input { height: 30px; width: 124px; padding: 0 7px; border-color: rgba(255, 255, 255, .18); font-size: 11px; color: #17231e; background: #fff; }
+    [data-theme="dark"] .date-field input { color: var(--ink); background: var(--input-bg); border-color: rgba(255, 255, 255, .16); }
+
+    .button {
+      height: 30px;
+      border: 0;
+      border-radius: 8px;
+      padding: 0 11px;
+      font-size: 11px;
+      font-weight: 720;
+      white-space: nowrap;
+      transition: transform .14s, background .14s, color .14s, border-color .14s;
+    }
+    .button:hover { transform: translateY(-1px); }
+    .button-primary { color: var(--primary-fg); background: var(--green); }
+    .button-primary:hover { background: var(--green-dark); }
+    .button-accent { color: #193d31; background: var(--lime); }
+    .button-accent:hover { background: #b8e35d; }
+    .button-outline { border: 1px solid var(--line); color: var(--muted); background: var(--paper); }
+    .button-ghost { border: 1px solid rgba(255, 255, 255, .22); color: #e2ece6; background: rgba(255, 255, 255, .08); }
+    .button-ghost:hover { background: rgba(255, 255, 255, .15); }
+    .operation-actions { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid rgba(255, 255, 255, .16); }
+    .theme-toggle {
+      display: inline-grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, .22);
+      border-radius: 8px;
+      color: var(--lime);
+      background: rgba(255, 255, 255, .08);
+      transition: transform .14s, background .14s;
+    }
+    .theme-toggle:hover { background: rgba(255, 255, 255, .16); transform: translateY(-1px); }
+    .theme-toggle:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+    .theme-toggle svg { width: 15px; height: 15px; }
+    .theme-toggle .icon-sun { display: none; }
+    .theme-toggle .icon-moon { display: block; }
+    [data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+    [data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+    /* Row 1: 5 compact KPI cards */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .metric {
+      min-width: 0;
+      padding: 11px 13px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+    .metric-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 680;
+    }
+    .metric-icon {
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      border-radius: 7px;
+      color: var(--green);
+      background: var(--green-soft);
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+    .metric-value {
+      margin-top: 6px;
+      font-size: clamp(18px, 1.7vw, 23px);
+      font-weight: 790;
+      letter-spacing: -.035em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .metric-foot {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 9.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .metric-profit { color: var(--green); }
+    .loss { color: var(--red); }
+
+    /* Panels */
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px 8px;
+      flex: 0 0 auto;
+    }
+    .panel-head h2, .panel-head h3 { margin: 0; font-size: 12.5px; font-weight: 750; letter-spacing: -.015em; }
+    .panel-head p { margin: 2px 0 0; color: var(--muted); font-size: 9.5px; }
+    .period-tag { color: var(--tag-fg); font-size: 10px; font-weight: 600; white-space: nowrap; }
+
+    /* Row 2: 3 analytics cards */
+    .insight-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.05fr) minmax(0, .85fr);
+      gap: 10px;
+    }
+    .product-list, .market-list, .stock-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0 14px 10px;
+    }
+    .product-row {
+      display: grid;
+      grid-template-columns: minmax(80px, 1fr) 1.2fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-top: 1px solid var(--row-line);
+    }
+    .product-name { font-size: 11px; font-weight: 740; }
+    .product-meta { margin-top: 2px; color: var(--muted); font-size: 9.5px; }
+    .bar-wrap { height: 6px; overflow: hidden; border-radius: 10px; background: var(--bar-track); }
+    .bar { height: 100%; min-width: 3px; border-radius: inherit; background: var(--bar-fill); }
+    .product-profit { text-align: right; font-size: 11px; font-weight: 760; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .market-row { padding: 8px 0; border-top: 1px solid var(--row-line); }
+    .market-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; font-weight: 730; }
+    .market-amount { color: var(--green); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .expense-stack { display: flex; height: 6px; overflow: hidden; margin-top: 6px; border-radius: 8px; background: var(--bar-track); }
+    .expense-stack span:nth-child(1) { background: #4c8069; }
+    .expense-stack span:nth-child(2) { background: #a4c76d; }
+    .expense-stack span:nth-child(3) { background: #e4a46f; }
+    .market-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 5px; color: var(--muted); font-size: 9px; }
+    .legend-item { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .legend-dot { width: 6px; height: 6px; border-radius: 50%; background: #4c8069; }
+    .legend-dot.logistics { background: #a4c76d; }
+    .legend-dot.ads { background: #e4a46f; }
+
+    .stock-line {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 12px;
+      align-items: center;
+      padding: 8px 0;
+      border-top: 1px solid var(--row-line);
+      font-size: 10.5px;
+    }
+    .stock-line strong { font-size: 11px; }
+    .stock-value { font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .lot-caption {
+      flex: 0 0 auto;
+      margin: 0;
+      padding: 6px 14px 8px;
+      border-top: 1px solid var(--row-line);
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 1.35;
+      background: var(--surface-subtle);
+    }
+
+    /* Row 3: Sales & Purchases tables */
+    .operations-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      min-height: 0;
+    }
+    .table-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 7px 12px;
+      color: var(--th-fg);
+      background: var(--surface-soft);
+      border-top: 1px solid var(--row-line);
+      border-bottom: 1px solid var(--th-border);
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    td { padding: 7px 12px; border-bottom: 1px solid var(--row-line); font-size: 10.5px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    td.number { font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 7px;
+      border-radius: 6px;
+      color: var(--badge-fg);
+      background: var(--badge-bg);
+      font-size: 9px;
+      font-weight: 730;
+    }
+    .badge.wb { color: var(--badge-wb-fg); background: var(--badge-wb-bg); }
+    .profit-cell { color: var(--green); font-weight: 760; }
+    .detail-toggle { border: 0; padding: 2px 0; color: var(--toggle-fg); background: transparent; font-size: 9.5px; font-weight: 720; }
+    .detail-row td { padding: 0 12px 9px; background: var(--surface-subtle); }
+    .detail-box { padding: 8px 10px; border-radius: 8px; background: var(--detail-bg); color: var(--detail-fg); font-size: 9.5px; white-space: normal; }
+    .detail-title { margin-bottom: 5px; color: var(--detail-title); font-weight: 740; }
+    .detail-items { display: flex; flex-wrap: wrap; gap: 6px; }
+    .detail-chip { padding: 4px 7px; border: 1px solid var(--detail-chip-border); border-radius: 6px; background: var(--detail-chip-bg); }
+
+    /* Modal operation forms */
+    .operation-dialog {
+      width: min(460px, calc(100vw - 32px));
+      max-width: none;
+      max-height: calc(100vh - 32px);
+      padding: 0;
+      overflow: visible;
+      border: 0;
+      border-radius: 14px;
+      background: transparent;
+    }
+    .operation-dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(2px); }
+    .form-card { padding: 18px 20px 20px; max-height: calc(100vh - 32px); overflow-y: auto; }
+    .operation-dialog-close { flex: 0 0 32px; height: 32px; margin-left: auto; padding: 0; font-size: 18px; line-height: 1; }
+    .form-title { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .form-title h3 { margin: 0; font-size: 13px; }
+    .form-title p { margin: 3px 0 0; color: var(--muted); font-size: 10px; }
+    .form-icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; color: var(--green); background: var(--green-soft); font-size: 16px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .form-field { display: grid; gap: 5px; color: var(--label-fg); font-size: 10px; font-weight: 700; }
+    .form-field input, .form-field select { width: 100%; height: 36px; padding: 0 10px; }
+    .field-full { grid-column: 1 / -1; }
+    .expense-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; grid-column: 1 / -1; }
+    .form-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+    .form-hint { color: var(--muted); font-size: 9.5px; }
+    .feedback { min-height: 14px; margin-top: 8px; font-size: 10px; }
+    .feedback.error { color: var(--red); }
+    .feedback.success { color: var(--green); }
+
+    .empty { padding: 18px 12px; color: var(--muted); text-align: center; font-size: 10.5px; }
+    .footer-note { color: var(--footer-fg); text-align: center; font-size: 9.5px; flex: 0 0 auto; }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 10;
+      max-width: min(390px, calc(100vw - 32px));
+      padding: 11px 15px;
+      border-radius: 10px;
+      color: #fff;
+      background: var(--toast-bg);
+      box-shadow: 0 8px 28px rgba(15, 35, 25, .28);
+      font-size: 11.5px;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all .2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Single-screen desktop lock: everything fits in 100vh without page scroll */
+    @media (min-width: 901px) {
+      html, body { height: 100%; overflow: hidden; }
+      .dashboard {
+        display: grid;
+        grid-template-rows: auto auto minmax(145px, .78fr) minmax(0, 1.32fr) auto;
+        height: 100vh;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .operations-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 1.18fr) minmax(0, .82fr);
+      }
+    }
+
+    /* Extra-wide monitors: place Sales & Purchases side by side */
+    @media (min-width: 1520px) {
+      .operations-grid {
+        grid-template-columns: minmax(0, 1.55fr) minmax(0, .85fr);
+        grid-template-rows: minmax(0, 1fr);
+      }
+    }
+
+    /* Shorter laptop screens (e.g. 1280×720 / 1366×768) */
+    @media (min-width: 901px) and (max-height: 800px) {
+      .dashboard { gap: 7px; padding: 8px 12px 6px; grid-template-rows: auto auto minmax(128px, .74fr) minmax(0, 1.36fr) auto; }
+      .topbar { padding: 6px 10px; }
+      .metric { padding: 8px 11px; }
+      .metric-value { margin-top: 3px; font-size: 18px; }
+      .metric-foot { margin-top: 2px; font-size: 9px; }
+      .panel-head { padding: 7px 11px 5px; }
+      .product-row, .market-row, .stock-line { padding: 5px 0; }
+      th, td { padding: 5px 9px; }
+      .lot-caption { display: none; }
+    }
+
+    /* Tablet / narrow fallback */
+    @media (max-width: 900px) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .insight-grid { grid-template-columns: 1fr; }
+      .toolbar { margin-left: 0; width: 100%; }
+      .operation-actions { padding-left: 0; border-left: 0; }
+    }
+    @media (max-width: 560px) {
+      .dashboard { padding: 10px; }
+      .metrics { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .expense-fields { grid-template-columns: 1fr; }
+      .status-pill { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard" id="dashboardScreen">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">e</div>
+        <div>
+          <div class="brand-name">expim_SaaS</div>
+          <div class="brand-caption">Управленческая аналитика</div>
+        </div>
+        <span class="status-pill"><i class="status-dot"></i>SQLite · FIFO</span>
+      </div>
+
+      <div class="toolbar">
+        <form class="top-actions" id="filterForm">
+          <label class="date-field">С <input type="date" id="dateFrom" name="date_from"></label>
+          <label class="date-field">По <input type="date" id="dateTo" name="date_to"></label>
+          <button class="button button-accent" type="submit">Применить</button>
+          <button class="button button-ghost" type="button" id="resetFilter">Весь период</button>
+          <button class="button button-ghost" type="button" id="resetData" title="Вернуть начальные демонстрационные данные">Сброс данных</button>
+        </form>
+        <div class="operation-actions" aria-label="Добавить операцию">
+          <button class="button button-ghost" type="button" id="toggleSaleForm" aria-controls="saleDialog" aria-haspopup="dialog" aria-expanded="false">− Продажа</button>
+          <button class="button button-accent" type="button" id="togglePurchaseForm" aria-controls="purchaseDialog" aria-haspopup="dialog" aria-expanded="false">＋ Поступление</button>
+        </div>
+        <button class="theme-toggle" type="button" id="themeToggle" aria-label="Переключить тему" aria-pressed="false" title="Тёмная тема">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="metrics" aria-label="Ключевые показатели">
+      <article class="metric">
+        <div class="metric-top"><span>Выручка</span><span class="metric-icon">↗</span></div>
+        <div class="metric-value" id="revenueValue">—</div>
+        <div class="metric-foot">По проведённым продажам</div>
+      </article>
+      <article class="metric">
+        <div class="metric-top"><span>Прибыль после расходов</span><span class="metric-icon">✳</span></div>
+        <div class="metric-value metric-profit" id="profitValue">—</div>
+        <div class="metric-foot" id="marginValue">Маржинальность —</div>
+      </article>
+      <article class="metric">
+        <div class="metric-top"><span>Списано за период (FIFO)</span><span class="metric-icon">≡</span></div>
+        <div class="metric-value" id="cogsValue">—</div>
+        <div class="metric-foot">Себестоимость продаж</div>
+      </article>
+      <article class="metric">
+        <div class="metric-top"><span>Расходы площадок</span><span class="metric-icon">↘</span></div>
+        <div class="metric-value" id="expensesValue">—</div>
+        <div class="metric-foot" id="expensesCaption">Комиссия · логистика · реклама</div>
+      </article>
+      <article class="metric">
+        <div class="metric-top"><span>Товарный запас</span><span class="metric-icon">▤</span></div>
+        <div class="metric-value" id="stockValue">—</div>
+        <div class="metric-foot" id="stockCaption">—</div>
+      </article>
+    </section>
+
+    <section class="insight-grid" aria-label="Аналитика и остатки">
+      <article class="panel">
+        <div class="panel-head">
+          <div><h2>Прибыльность товаров</h2><p>Выручка и прибыль после FIFO-себестоимости и расходов</p></div>
+          <span class="period-tag" id="rangeLabel"></span>
+        </div>
+        <div class="product-list" id="productList"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div><h2>Экономика площадок</h2><p>Расходы и прибыль в выбранном периоде</p></div>
+        </div>
+        <div class="market-list" id="marketList"></div>
+      </article>
+
+      <article class="panel" id="stock">
+        <div class="panel-head">
+          <div><h2>Остатки на конец периода</h2><p>Оценка открытых закупочных партий</p></div>
+          <span class="period-tag" id="stockSummaryQty">—</span>
+        </div>
+        <div class="stock-list" id="stockList"></div>
+        <p class="lot-caption" id="lotCaption"></p>
+      </article>
+    </section>
+
+    <section class="operations-grid" aria-label="Операции">
+      <section class="panel" id="sales">
+        <div class="panel-head">
+          <div><h2>Продажи</h2><p>FIFO-себестоимость; нажмите «Показать» для партий списания</p></div>
+          <span class="period-tag" id="salesCount"></span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Дата</th><th>Площадка</th><th>Товар</th><th>Кол-во</th><th>Выручка</th><th>Себестоимость</th><th>Расходы</th><th>Прибыль</th><th>Расчёт</th></tr></thead>
+            <tbody id="salesBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" id="purchases">
+        <div class="panel-head">
+          <div><h2>Поступления</h2><p>Приходные партии и закупочная стоимость</p></div>
+          <span class="period-tag" id="purchaseCount"></span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Дата</th><th>Товар</th><th>Количество</th><th>Цена за шт.</th><th>Стоимость партии</th></tr></thead>
+            <tbody id="purchasesBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <footer class="footer-note">expim_SaaS · прототип управленческой аналитики · данные учебные</footer>
+  </div>
+
+  <dialog class="operation-dialog" id="saleDialog" aria-labelledby="saleDialogTitle">
+    <form class="panel form-card" id="saleForm">
+      <div class="form-title">
+        <span class="form-icon">−</span>
+        <div><h3 id="saleDialogTitle">Новая продажа</h3><p>Записать реализацию на площадке</p></div>
+        <button class="button button-outline operation-dialog-close" type="button" id="closeSaleForm" aria-label="Закрыть форму">×</button>
+      </div>
+      <div class="form-grid">
+        <label class="form-field">Дата<input name="sale_date" type="date" required></label>
+        <label class="form-field">Площадка<select name="marketplace"><option>Ozon</option><option>Wildberries</option></select></label>
+        <label class="form-field">Товар<select name="product_name" id="saleProduct" required></select></label>
+        <label class="form-field">Количество, шт.<input name="qty" type="number" min="1" step="1" required></label>
+        <label class="form-field field-full">Цена за единицу, ₽<input name="unit_price" type="number" min="0.01" step="0.01" required></label>
+        <div class="expense-fields">
+          <label class="form-field">Комиссия, ₽<input name="commission" type="number" min="0" step="0.01" value="0"></label>
+          <label class="form-field">Логистика, ₽<input name="logistics" type="number" min="0" step="0.01" value="0"></label>
+          <label class="form-field">Реклама, ₽<input name="ads" type="number" min="0" step="0.01" value="0"></label>
+        </div>
+      </div>
+      <div class="form-footer"><span class="form-hint">При превышении остатка запись не сохранится.</span><button class="button button-primary" type="submit">Сохранить</button></div>
+      <div class="feedback" aria-live="polite"></div>
+    </form>
+  </dialog>
+
+  <dialog class="operation-dialog" id="purchaseDialog" aria-labelledby="purchaseDialogTitle">
+    <form class="panel form-card" id="purchaseForm">
+      <div class="form-title">
+        <span class="form-icon">＋</span>
+        <div><h3 id="purchaseDialogTitle">Новое поступление</h3><p>Добавить новую партию на склад</p></div>
+        <button class="button button-outline operation-dialog-close" type="button" id="closePurchaseForm" aria-label="Закрыть форму">×</button>
+      </div>
+      <div class="form-grid">
+        <label class="form-field">Дата<input name="purchase_date" type="date" required></label>
+        <label class="form-field">Товар<input name="product_name" list="productOptions" placeholder="Например, Товар А" required maxlength="100"></label>
+        <label class="form-field">Количество, шт.<input name="qty" type="number" min="1" step="1" required></label>
+        <label class="form-field">Цена закупки за шт., ₽<input name="unit_cost" type="number" min="0.01" step="0.01" required></label>
+      </div>
+      <div class="form-footer"><span class="form-hint">Новая партия участвует в хронологическом FIFO.</span><button class="button button-primary" type="submit">Добавить партию</button></div>
+      <div class="feedback" aria-live="polite"></div>
+    </form>
+  </dialog>
+  <datalist id="productOptions"></datalist>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const rub = cents => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format((cents || 0) / 100);
+    const rubExact = cents => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format((cents || 0) / 100);
+    const dateText = value => new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: 'short' }).format(new Date(`${value}T12:00:00`));
+    const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    const totalExpenses = sale => sale.commission_cents + sale.logistics_cents + sale.ads_cents;
+    const profitClass = cents => cents < 0 ? 'loss' : '';
+
+    function extractErrorDetail(result, fallback) {
+      const detail = result && result.detail;
+      if (typeof detail === 'string' && detail.trim()) return detail;
+      if (Array.isArray(detail) && detail.length) {
+        return detail.map(item => {
+          const field = Array.isArray(item.loc) ? item.loc.filter(part => part !== 'body').join('.') : '';
+          return field ? `${field}: ${item.msg}` : item.msg;
+        }).filter(Boolean).join('; ') || fallback;
+      }
+      return fallback;
+    }
+
+    async function readJsonSafe(response) {
+      try { return await response.json(); }
+      catch { return null; }
+    }
+
+    let toastTimer;
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    function renderProducts(products) {
+      const container = document.getElementById('productList');
+      const maxRevenue = Math.max(1, ...products.map(item => item.revenue_cents));
+      container.innerHTML = products.length ? products.map(item => `
+        <div class="product-row">
+          <div><div class="product-name">${escapeHtml(item.name)}</div><div class="product-meta">${item.qty} шт. · выручка ${rub(item.revenue_cents)}</div></div>
+          <div><div class="bar-wrap"><div class="bar" style="width:${Math.max(3, item.revenue_cents * 100 / maxRevenue)}%"></div></div><div class="product-meta">Маржа ${item.margin_percent.toFixed(2)}%</div></div>
+          <div class="product-profit ${profitClass(item.profit_cents)}">${rub(item.profit_cents)}</div>
+        </div>`).join('') : '<div class="empty">За выбранный период продаж нет.</div>';
+    }
+
+    function renderMarkets(markets) {
+      const container = document.getElementById('marketList');
+      container.innerHTML = markets.length ? markets.map(item => {
+        const commission = item.commission_cents || 0;
+        const logistics = item.logistics_cents || 0;
+        const ads = item.ads_cents || 0;
+        const expenseSum = Math.max(1, commission + logistics + ads);
+        return `<div class="market-row">
+          <div class="market-title"><span>${escapeHtml(item.name)}</span><span class="market-amount ${profitClass(item.profit_cents)}">Прибыль ${rub(item.profit_cents)}</span></div>
+          <div class="product-meta">${item.qty} шт. · выручка ${rub(item.revenue_cents)} · расходы ${rub(item.expenses_cents)}</div>
+          <div class="expense-stack"><span style="width:${commission * 100 / expenseSum}%"></span><span style="width:${logistics * 100 / expenseSum}%"></span><span style="width:${ads * 100 / expenseSum}%"></span></div>
+          <div class="market-legend"><span class="legend-item"><i class="legend-dot"></i>Комиссия ${rub(commission)}</span><span class="legend-item"><i class="legend-dot logistics"></i>Логистика ${rub(logistics)}</span><span class="legend-item"><i class="legend-dot ads"></i>Реклама ${rub(ads)}</span></div>
+        </div>`;
+      }).join('') : '<div class="empty">Нет продаж в этом периоде.</div>';
+    }
+
+    function renderSales(sales) {
+      const body = document.getElementById('salesBody');
+      document.getElementById('salesCount').textContent = `${sales.length} операций`;
+      if (!sales.length) {
+        body.innerHTML = '<tr><td class="empty" colspan="9">За выбранный период продаж нет.</td></tr>';
+        return;
+      }
+      body.innerHTML = sales.map(sale => {
+        const expense = totalExpenses(sale);
+        const details = sale.allocations.map(item => `<span class="detail-chip" title="${rubExact(item.unit_cost_cents)} × ${item.qty} = ${rubExact(item.total_cost_cents)}">Партия #${item.purchase_id}: ${item.qty} × ${rub(item.unit_cost_cents)} = <strong>${rub(item.total_cost_cents)}</strong></span>`).join('');
+        return `<tr>
+          <td class="number">${dateText(sale.date)}</td><td><span class="badge ${sale.marketplace === 'Wildberries' ? 'wb' : ''}">${escapeHtml(sale.marketplace)}</span></td>
+          <td><strong>${escapeHtml(sale.product_name)}</strong></td><td class="number">${sale.qty}</td>
+          <td class="number">${rub(sale.revenue_cents)}</td><td class="number">${rub(sale.cogs_cents)}</td><td class="number">${rub(expense)}</td>
+          <td class="number profit-cell ${profitClass(sale.profit_cents)}">${rub(sale.profit_cents)}</td><td><button class="detail-toggle" type="button" data-detail="sale-${sale.id}">Показать</button></td>
+        </tr>
+        <tr class="detail-row" id="sale-${sale.id}" hidden><td colspan="9"><div class="detail-box"><div class="detail-title">Себестоимость FIFO — ${rub(sale.cogs_cents)} · расходы — ${rub(expense)}</div><div class="detail-items">${details || '<span>Для этой продажи не найдено партий списания.</span>'}</div></div></td></tr>`;
+      }).join('');
+      body.querySelectorAll('[data-detail]').forEach(button => button.addEventListener('click', () => {
+        const detail = document.getElementById(button.dataset.detail);
+        detail.hidden = !detail.hidden;
+        button.textContent = detail.hidden ? 'Показать' : 'Скрыть';
+      }));
+    }
+
+    function renderPurchases(purchases) {
+      document.getElementById('purchaseCount').textContent = `${purchases.length} операций`;
+      const body = document.getElementById('purchasesBody');
+      body.innerHTML = purchases.length ? purchases.map(purchase => `
+        <tr><td class="number">${dateText(purchase.date)}</td><td><strong>${escapeHtml(purchase.product_name)}</strong></td>
+        <td class="number">${purchase.qty} шт.</td><td class="number">${rub(purchase.unit_cost_cents)}</td>
+        <td class="number"><strong>${rub(purchase.total_cost_cents)}</strong></td></tr>`).join('')
+        : '<tr><td class="empty" colspan="5">За выбранный период поступлений нет.</td></tr>';
+    }
+
+    function renderStock(data) {
+      const list = document.getElementById('stockList');
+      list.innerHTML = data.stock.length ? data.stock.map(item => `<div class="stock-line"><strong>${escapeHtml(item.product_name)}</strong><span>${item.qty} шт.</span><span class="stock-value">${rub(item.value_cents)}</span></div>`).join('') : '<div class="empty">Остатков на выбранную дату нет.</div>';
+      document.getElementById('stockValue').textContent = rub(data.stock_value_cents);
+      document.getElementById('stockCaption').textContent = `${data.stock_qty} шт. на конец периода`;
+      document.getElementById('stockSummaryQty').textContent = `${data.stock_qty} шт. · ${data.stock.length} поз.`;
+      document.getElementById('lotCaption').textContent = data.stock_lots.length
+        ? `Открытых партий: ${data.stock_lots.length}. Оценка — количество × цена закупки.`
+        : 'На выбранную дату все поступившие партии списаны.';
+    }
+
+    async function loadDashboard(params = new URLSearchParams()) {
+      const query = params.toString();
+      const response = await fetch(`/api/dashboard${query ? `?${query}` : ''}`);
+      const data = await readJsonSafe(response);
+      if (!response.ok || !data) throw new Error(extractErrorDetail(data, 'Не удалось загрузить отчёт. Обновите страницу.'));
+      const totals = data.totals;
+      const profitEl = document.getElementById('profitValue');
+      document.getElementById('revenueValue').textContent = rub(totals.revenue_cents);
+      profitEl.textContent = rub(totals.profit_cents);
+      profitEl.classList.toggle('loss', totals.profit_cents < 0);
+      document.getElementById('marginValue').textContent = `Маржа ${totals.margin_percent.toFixed(2)}%`;
+      document.getElementById('expensesValue').textContent = rub(totals.expenses_cents);
+      document.getElementById('expensesCaption').textContent = `Ком. ${rub(totals.commission_cents)} · лог. ${rub(totals.logistics_cents)} · рек. ${rub(totals.ads_cents)}`;
+      document.getElementById('cogsValue').textContent = rub(totals.cogs_cents);
+      document.getElementById('rangeLabel').textContent = data.range.from && data.range.to ? `${dateText(data.range.from)} — ${dateText(data.range.to)}` : 'Нет операций';
+      const dateFromInput = document.getElementById('dateFrom');
+      const dateToInput = document.getElementById('dateTo');
+      if (!dateFromInput.value && !dateToInput.value) {
+        dateFromInput.value = data.range.from || '';
+        dateToInput.value = data.range.to || '';
+      }
+      renderProducts(data.products);
+      renderMarkets(data.marketplaces);
+      renderSales(data.sales);
+      renderPurchases(data.purchases);
+      renderStock(data);
+      const productOptions = data.products_catalog.map(item => `<option value="${escapeHtml(item.name)}"></option>`).join('');
+      document.getElementById('productOptions').innerHTML = productOptions;
+      document.getElementById('saleProduct').innerHTML = data.products_catalog.map(item => `<option value="${escapeHtml(item.name)}">${escapeHtml(item.name)}</option>`).join('');
+      return data;
+    }
+
+    function activeDateParams() {
+      const params = new URLSearchParams();
+      const from = document.getElementById('dateFrom').value;
+      const to = document.getElementById('dateTo').value;
+      if (from) params.set('date_from', from);
+      if (to) params.set('date_to', to);
+      return params;
+    }
+
+    document.getElementById('filterForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      try { await loadDashboard(activeDateParams()); }
+      catch (error) { showToast(error.message); }
+    });
+    document.getElementById('resetFilter').addEventListener('click', async () => {
+      document.getElementById('dateFrom').value = '';
+      document.getElementById('dateTo').value = '';
+      try { await loadDashboard(); }
+      catch (error) { showToast(error.message); }
+    });
+    document.getElementById('resetData').addEventListener('click', async event => {
+      if (!window.confirm('Вернуть начальные демонстрационные данные? Все добавленные продажи, поступления и товары будут удалены.')) return;
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/reset', { method: 'POST' });
+        const result = await readJsonSafe(response);
+        if (!response.ok) throw new Error(extractErrorDetail(result, 'Не удалось вернуть начальные данные.'));
+        document.getElementById('dateFrom').value = '';
+        document.getElementById('dateTo').value = '';
+        await loadDashboard();
+        showToast(result.message);
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    function setFormMessage(form, message, isError) {
+      const feedback = form.querySelector('.feedback');
+      feedback.textContent = message;
+      feedback.className = `feedback ${isError ? 'error' : 'success'}`;
+    }
+
+    function connectOperationDialog(dialog, form, toggle) {
+      toggle.addEventListener('click', () => {
+        dialog.showModal();
+        toggle.setAttribute('aria-expanded', 'true');
+      });
+      dialog.querySelector('.operation-dialog-close').addEventListener('click', () => dialog.close());
+      dialog.addEventListener('close', () => {
+        toggle.setAttribute('aria-expanded', 'false');
+        const feedback = form.querySelector('.feedback');
+        if (feedback.classList.contains('success')) {
+          feedback.textContent = '';
+          feedback.className = 'feedback';
+        }
+      });
+    }
+
+    const saleDialog = document.getElementById('saleDialog');
+    const saleForm = document.getElementById('saleForm');
+    const saleFormToggle = document.getElementById('toggleSaleForm');
+    const purchaseDialog = document.getElementById('purchaseDialog');
+    const purchaseForm = document.getElementById('purchaseForm');
+    const purchaseFormToggle = document.getElementById('togglePurchaseForm');
+    connectOperationDialog(saleDialog, saleForm, saleFormToggle);
+    connectOperationDialog(purchaseDialog, purchaseForm, purchaseFormToggle);
+
+    async function submitOperation(form, endpoint, dialog) {
+      const values = Object.fromEntries(new FormData(form).entries());
+      values.product_name = (values.product_name || '').trim();
+      values.qty = Number(values.qty);
+      for (const key of ['commission', 'logistics', 'ads']) {
+        if (key in values) values[key] = values[key].trim() || '0';
+      }
+      for (const key of ['unit_cost', 'unit_price']) {
+        if (key in values) values[key] = values[key].trim();
+      }
+      const feedback = form.querySelector('.feedback');
+      feedback.textContent = '';
+      feedback.className = 'feedback';
+      try {
+        const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values) });
+        const result = await readJsonSafe(response);
+        if (!response.ok) throw new Error(extractErrorDetail(result, 'Не удалось сохранить операцию.'));
+        form.reset();
+        if (endpoint.endsWith('sales')) {
+          form.elements.commission.value = 0;
+          form.elements.logistics.value = 0;
+          form.elements.ads.value = 0;
+        }
+        await loadDashboard(activeDateParams());
+        showToast(result.message);
+        dialog.close();
+      } catch (error) {
+        setFormMessage(form, error.message, true);
+      }
+    }
+
+    purchaseForm.addEventListener('submit', event => {
+      event.preventDefault();
+      submitOperation(event.currentTarget, '/api/purchases', purchaseDialog);
+    });
+    saleForm.addEventListener('submit', event => {
+      event.preventDefault();
+      submitOperation(event.currentTarget, '/api/sales', saleDialog);
+    });
+
+    const themeToggle = document.getElementById('themeToggle');
+
+    function applyTheme(theme, persist = false) {
+      const normalized = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = normalized;
+      const isDark = normalized === 'dark';
+      themeToggle.setAttribute('aria-pressed', String(isDark));
+      themeToggle.title = isDark ? 'Светлая тема' : 'Тёмная тема';
+      themeToggle.setAttribute('aria-label', isDark ? 'Включить светлую тему' : 'Включить тёмную тему');
+      if (persist) {
+        try { localStorage.setItem('expim-theme', normalized); } catch {}
+      }
+    }
+
+    applyTheme(document.documentElement.dataset.theme || 'light');
+    themeToggle.addEventListener('click', () => {
+      applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
+    });
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+        try {
+          if (!localStorage.getItem('expim-theme')) applyTheme(event.matches ? 'dark' : 'light');
+        } catch {}
+      });
+    }
+
+    loadDashboard().catch(error => showToast(error.message));
+  </script>
+</body>
+</html>
